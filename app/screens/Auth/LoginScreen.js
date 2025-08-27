@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { View, TextInput, TouchableOpacity, Text, Image, ScrollView } from 'react-native';
-import { setToken } from '../../utils/storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { setToken, setUserData } from '../../utils/storage';
 import { StyleSheet } from "react-native";
 const LoginScreen = ({ navigation, updateAuthState }) => {
   const [credentials, setCredentials] = useState({
@@ -40,15 +41,19 @@ const handleLogin = async () => {
 
     if (response.ok) {
       // Store user data and token
-      await setUserData(data.user);
-      await setToken(data.token);
+      await setUserData(data.user); // Store user data
+      await setToken(data.token);   // Store token
+      
+      // Mark welcome screen as completed
+      await AsyncStorage.setItem('@welcome_completed', 'true');
       
       updateAuthState({
         loggedIn: true,
-        isGuest: false
+        isGuest: false,
+        hasCompletedWelcome: true
       });
 
-      // Navigate directly to Home
+      // Navigate to Home
       navigation.replace('Home');
     } else {
       throw new Error(data.message || 'Login failed');
@@ -58,7 +63,6 @@ const handleLogin = async () => {
     setError(err.message || 'Login failed. Please try again.');
   }
 };
-
   const handlePasswordResetRequest = async () => {
     if (!credentials.email) {
       setError('Please enter your email');

@@ -18,7 +18,17 @@ export const isGuest = async () => {
 };
 
 export const clearAuth = async () => {
-  await AsyncStorage.multiRemove(['@auth_token', '@guest_mode', '@user_data']);
+  try {
+    await AsyncStorage.multiRemove([
+      '@auth_token', 
+      '@guest_mode', 
+      '@user_data', 
+      '@welcome_completed'
+    ]);
+  } catch (error) {
+    console.error('Error clearing auth data:', error);
+    throw error;
+  }
 };
 
 export const isLoggedIn = async () => {
@@ -26,7 +36,6 @@ export const isLoggedIn = async () => {
   return !!token;
 };
 
-// Add new functions to handle user data
 export const setUserData = async (userData) => {
   try {
     await AsyncStorage.setItem('@user_data', JSON.stringify(userData));
@@ -43,9 +52,4 @@ export const getUserData = async () => {
     console.error('Error getting user data:', error);
     return null;
   }
-};
-
-export const resetAuthStorage = async () => {
-  await clearAuth();
-  console.log('Storage cleared');
 };

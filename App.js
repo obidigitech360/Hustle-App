@@ -56,12 +56,12 @@ export default function App() {
           AsyncStorage.getItem('@welcome_completed')
         ]);
         
-        console.log('Auth check - LoggedIn:', loggedIn, 'GuestMode:', guestMode, 'WelcomeCompleted:', welcomeCompleted);
+        const isAuthenticated = loggedIn || guestMode;
         
         setAuthState({
-          loggedIn: loggedIn || guestMode,
+          loggedIn: isAuthenticated,
           isGuest: guestMode,
-          hasCompletedWelcome: !!welcomeCompleted || !!userData // Mark welcome as completed if user data exists
+          hasCompletedWelcome: isAuthenticated || !!welcomeCompleted
         });
       } catch (err) {
         console.error('Auth check error:', err);
@@ -69,9 +69,13 @@ export default function App() {
         setAuthLoader(false);
       }
     };
-
+  
     checkAuth();
   }, []);
+  
+  // Update getInitialRoute function
+
+  
 
   // Loading screen
   if (fontLoader || !fontsLoaded || authLoader) {
@@ -104,45 +108,43 @@ export default function App() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator 
-        screenOptions={{ headerShown: false }}
-        initialRouteName={getInitialRoute()}
-      >
-        {!authState.hasCompletedWelcome && (
-          <Stack.Screen name="Welcome">
-            {(props) => <WelcomeScreen {...props} updateAuthState={updateAuthState} />}
-          </Stack.Screen>
+    <Stack.Navigator 
+      screenOptions={{ headerShown: false }}
+      initialRouteName={getInitialRoute()}
+    >
+      <Stack.Screen name="Welcome">
+        {(props) => <WelcomeScreen {...props} updateAuthState={updateAuthState} />}
+      </Stack.Screen>
+      
+      <Stack.Screen name="Login">
+        {(props) => <LoginScreen {...props} updateAuthState={updateAuthState} />}
+      </Stack.Screen>
+      
+      <Stack.Screen name="Signup">
+        {(props) => <SignupScreen {...props} updateAuthState={updateAuthState} />}
+      </Stack.Screen>
+      
+      <Stack.Screen 
+        name="OTPVerification" 
+        component={OTPVerificationScreen} 
+      />
+      
+      <Stack.Screen 
+        name="ForgotPassword" 
+        component={ForgotPasswordScreen} 
+      />
+      
+      <Stack.Screen name="Home">
+        {(props) => (
+          <HomeScreen 
+            {...props} 
+            authState={authState} 
+            updateAuthState={updateAuthState} 
+          />
         )}
-        
-        <Stack.Screen name="Login">
-          {(props) => <LoginScreen {...props} updateAuthState={updateAuthState} />}
-        </Stack.Screen>
-        
-        <Stack.Screen name="Signup">
-          {(props) => <SignupScreen {...props} updateAuthState={updateAuthState} />}
-        </Stack.Screen>
-        
-        <Stack.Screen 
-          name="OTPVerification" 
-          component={OTPVerificationScreen} 
-        />
-        
-        <Stack.Screen 
-          name="ForgotPassword" 
-          component={ForgotPasswordScreen} 
-        />
-        
-        <Stack.Screen name="Home">
-          {(props) => (
-            <HomeScreen 
-              {...props} 
-              authState={authState} 
-              updateAuthState={updateAuthState} 
-            />
-          )}
-        </Stack.Screen>
-      </Stack.Navigator>
-    </NavigationContainer>
+      </Stack.Screen>
+    </Stack.Navigator>
+  </NavigationContainer>
   );
 }
 
