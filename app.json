@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "MyHustleApp",
+    "scheme": "myhustleapp",
     "slug": "MyHustleApp",
     "version": "1.0.0",
     "orientation": "portrait",
