@@ -457,20 +457,25 @@ useEffect(() => {
   };
   
   const handleSignup = async () => {
-    // Use getValues to access current form values
-    const formValues = getValues(); // Corrected variable name
+    if (isSubmitting) return; // Prevent multiple submissions
+    setIsSubmitting(true); // Disable button
+    
+    // Get form values
+    const formValues = getValues();
     
     const email = isIndividualSelected 
       ? (formValues.email || '').trim() 
       : (formValues.orgEmail || '').trim();
-
+  
     if (!email) {
       Alert.alert("Email Required", "Please enter an email address");
+      setIsSubmitting(false);
       return;
     }
     
     if (!validateEmail(email)) {
       Alert.alert("Invalid Email", "Please enter a valid email address");
+      setIsSubmitting(false);
       return;
     }
   
@@ -478,7 +483,7 @@ useEffect(() => {
       const baseUrl = "http://192.168.18.108:5000";
       let signupData;
     
-   
+      // Prepare signup data based on account type
       if (isIndividualSelected) {
         signupData = {
           platform: "app",
@@ -508,8 +513,7 @@ useEffect(() => {
         };
       }
   
-  
-      // Log the full payload being sent
+      // Log the signup payload
       console.log("Sending signup data:", JSON.stringify(signupData, null, 2));
       
       const response = await fetch(`${baseUrl}/signup`, {
@@ -526,8 +530,31 @@ useEffect(() => {
   
       const responseData = await response.json();
       console.log("Signup successful response:", responseData);
+  
+      // Store user data in AsyncStorage
+      if (responseData.user) {
+        await setUserData(responseData.user);
+        
+        // If your API returns a token, store it
+        if (responseData.token) {
+          await setToken(responseData.token);
+        }
+  
+        // Update auth state if needed
+        if (updateAuthState) {
+          updateAuthState({
+            loggedIn: true,
+            isGuest: false
+          });
+        }
+      }
       
-      navigation.navigate("OTPVerification", { email });
+      // Navigate to OTP verification
+      navigation.navigate("OTPVerification", { 
+        email,
+        userData: responseData.user // Pass user data to OTP screen if needed
+      });
+  
     } catch (err) {
       console.error("Signup error:", err);
       
@@ -538,6 +565,8 @@ useEffect(() => {
       } else {
         Alert.alert("Signup Failed", err.message || "Please try again.");
       }
+    } finally {
+      setIsSubmitting(false); // Re-enable button
     }
   };
 

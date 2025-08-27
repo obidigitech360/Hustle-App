@@ -1,19 +1,21 @@
-import React, { useEffect,useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { ActivityIndicator, View,StyleSheet } from 'react-native';
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { useFonts } from "expo-font";
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import WelcomeScreen from './app/screens/Auth/WelcomeScreen';
 import LoginScreen from './app/screens/Auth/LoginScreen';
 import SignupScreen from './app/screens/Auth/SignupScreen';
 import HomeScreen from './app/screens/Home/MainHomeScreen';
-import { isLoggedIn, isGuest, resetAuthStorage } from './app/utils/storage';
+import { isLoggedIn, isGuest, resetAuthStorage, getUserData } from './app/utils/storage';
 import OTPVerificationScreen from './app/screens/Auth/Registration';
 import ForgotPasswordScreen from './app/screens/Auth/ForgetpasswordScreen';
+
 const Stack = createNativeStackNavigator();
 
 export default function App() {
-  // Move ALL hooks to top unconditionally
+  // Fonts configuration
   const [fontsLoaded, error] = useFonts({
     "Inter-Black": require("./assets/fonts/Inter_18pt-Black.ttf"),
     "Inter-Bold": require("./assets/fonts/Inter-Bold.ttf"),
@@ -31,7 +33,8 @@ export default function App() {
   const [authLoader, setAuthLoader] = useState(true);
   const [authState, setAuthState] = useState({
     loggedIn: false,
-    isGuest: false
+    isGuest: false,
+    hasCompletedWelcome: false // New state to track welcome screen completion
   });
 
   // Font loading effect
@@ -42,20 +45,23 @@ export default function App() {
     }
   }, [fontsLoaded, error]);
 
-  // Auth check effect (only one)
+  // Auth check effect
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const [loggedIn, guestMode] = await Promise.all([
+        const [loggedIn, guestMode, userData, welcomeCompleted] = await Promise.all([
           isLoggedIn(),
-          isGuest()
+          isGuest(),
+          getUserData(),
+          AsyncStorage.getItem('@welcome_completed')
         ]);
         
-        console.log('Auth check - LoggedIn:', loggedIn, 'GuestMode:', guestMode);
+        console.log('Auth check - LoggedIn:', loggedIn, 'GuestMode:', guestMode, 'WelcomeCompleted:', welcomeCompleted);
         
         setAuthState({
           loggedIn: loggedIn || guestMode,
-          isGuest: guestMode
+          isGuest: guestMode,
+          hasCompletedWelcome: !!welcomeCompleted || !!userData // Mark welcome as completed if user data exists
         });
       } catch (err) {
         console.error('Auth check error:', err);
@@ -67,7 +73,7 @@ export default function App() {
     checkAuth();
   }, []);
 
-  // Combined loading check
+  // Loading screen
   if (fontLoader || !fontsLoaded || authLoader) {
     return (
       <View style={styles.loadingContainer}>
@@ -76,31 +82,56 @@ export default function App() {
     );
   }
 
-  // Update auth state function
-  const updateAuthState = (newState) => {
-    setAuthState(newState);
+  // Update auth state function with welcome screen tracking
+  const updateAuthState = async (newState) => {
+    if (newState.loggedIn) {
+      // Mark welcome as completed when user logs in
+      await AsyncStorage.setItem('@welcome_completed', 'true');
+      newState.hasCompletedWelcome = true;
+    }
+    setAuthState(prevState => ({
+      ...prevState,
+      ...newState
+    }));
+  };
+
+  // Determine initial route
+  const getInitialRoute = () => {
+    if (authState.loggedIn) return "Home";
+    if (authState.hasCompletedWelcome) return "Login";
+    return "Welcome";
   };
 
   return (
     <NavigationContainer>
       <Stack.Navigator 
         screenOptions={{ headerShown: false }}
-        initialRouteName={authState.loggedIn ? "Home" : "Welcome"}
+        initialRouteName={getInitialRoute()}
       >
-        <Stack.Screen name="Welcome">
-          {(props) => <WelcomeScreen {...props} updateAuthState={updateAuthState} />}
-        </Stack.Screen>
+        {!authState.hasCompletedWelcome && (
+          <Stack.Screen name="Welcome">
+            {(props) => <WelcomeScreen {...props} updateAuthState={updateAuthState} />}
+          </Stack.Screen>
+        )}
+        
         <Stack.Screen name="Login">
           {(props) => <LoginScreen {...props} updateAuthState={updateAuthState} />}
         </Stack.Screen>
+        
         <Stack.Screen name="Signup">
           {(props) => <SignupScreen {...props} updateAuthState={updateAuthState} />}
         </Stack.Screen>
+        
         <Stack.Screen 
-  name="OTPVerification" 
-  component={OTPVerificationScreen} 
-/>
-<Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          name="OTPVerification" 
+          component={OTPVerificationScreen} 
+        />
+        
+        <Stack.Screen 
+          name="ForgotPassword" 
+          component={ForgotPasswordScreen} 
+        />
+        
         <Stack.Screen name="Home">
           {(props) => (
             <HomeScreen 
@@ -115,10 +146,6 @@ export default function App() {
   );
 }
 
-// Helper function to get token
-const getToken = async () => {
-  return await AsyncStorage.getItem('@auth_token');
-};
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,

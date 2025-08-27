@@ -17,41 +17,47 @@ const LoginScreen = ({ navigation, updateAuthState }) => {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const otpInputs = useRef([]);
 
-  const handleLogin = async () => {
-    if (!credentials.email || !credentials.password) {
-      setError('Please enter both email and password');
-      return;
-    }
+// Inside handleLogin function in LoginScreen.js
+const handleLogin = async () => {
+  if (!credentials.email || !credentials.password) {
+    setError('Please enter both email and password');
+    return;
+  }
 
-    try {
-      const response = await fetch('http://192.168.18.108:5000/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: credentials.email,
-          password: credentials.password
-        })
+  try {
+    const response = await fetch('http://192.168.18.108:5000/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: credentials.email,
+        password: credentials.password
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      // Store user data and token
+      await setUserData(data.user);
+      await setToken(data.token);
+      
+      updateAuthState({
+        loggedIn: true,
+        isGuest: false
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
-        await setToken(data.token);
-        updateAuthState({
-          loggedIn: true,
-          isGuest: false
-        });
-        navigation.replace('Home');
-      } else {
-        throw new Error(data.message || 'Login failed');
-      }
-    } catch (err) {
-      console.error('Login error:', err);
-      setError(err.message || 'Login failed. Please try again.');
+      // Navigate directly to Home
+      navigation.replace('Home');
+    } else {
+      throw new Error(data.message || 'Login failed');
     }
-  };
+  } catch (err) {
+    console.error('Login error:', err);
+    setError(err.message || 'Login failed. Please try again.');
+  }
+};
 
   const handlePasswordResetRequest = async () => {
     if (!credentials.email) {
