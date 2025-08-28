@@ -16,47 +16,50 @@ const OTPVerificationScreen = ({ route, navigation }) => {
   const { email } = route.params;
   const otpInputsRef = useRef([]);
   const dispatch = useDispatch();
-  const handleVerify = async () => {
-    try {
-      setLoading(true);
-      const otpCode = otp.join('');
+// In the handleVerify function
+const handleVerify = async () => {
+  try {
+    setLoading(true);
+    const otpCode = otp.join('');
 
-      const response = await fetch('http://192.168.18.108:5000/verify-otp', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, otp: otpCode }),
-      });
+    const response = await fetch('http://192.168.18.108:5000/verify-otp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, otp: otpCode }),
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Verification failed');
-      }
-
-      const data = await response.json();
-      setVerifiedUser(data.user);
-      
-      // Store user data and token
-      await setToken(data.token);
-      await setUserData(data.user);
-      
-      // Update Redux store
-      dispatch(setUser(data.user));
-      dispatch(setAuthState({
-        loggedIn: true,
-        isGuest: false,
-        hasCompletedWelcome: true
-      }));
-
-      setShowSuccessModal(true);
-    } catch (err) {
-      setError(err.message || 'Please try again.');
-    } finally {
-      setLoading(false);
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Verification failed');
     }
-  };
 
+    const data = await response.json();
+    setVerifiedUser(data.user);
+    
+    // Store user data and token
+    await Promise.all([
+      setToken(data.token),
+      setUserData(data.user),
+      AsyncStorage.setItem('@welcome_completed', 'true')
+    ]);
+    
+    // Update Redux store
+    dispatch(setUser(data.user));
+    dispatch(setAuthState({
+      loggedIn: true,
+      isGuest: false,
+      hasCompletedWelcome: true
+    }));
+
+    setShowSuccessModal(true);
+  } catch (err) {
+    setError(err.message || 'Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
   const handleResendOtp = async () => {
     try {
       setLoading(true);

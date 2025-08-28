@@ -4,11 +4,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { setToken, setUserData } from '../../utils/storage';
 import { StyleSheet } from "react-native";
+import { useDispatch } from 'react-redux'; // Add this
+import { setUser, setAuthState } from '../../store/authSlice'; // Add this
 const LoginScreen = ({ navigation, updateAuthState }) => {
   const [credentials, setCredentials] = useState({
     email: '',
     password: ''
   });
+  const dispatch = useDispatch();
   const [error, setError] = useState('');
   const [showResetFlow, setShowResetFlow] = useState(false);
   const [otp, setOtp] = useState(['', '', '', '']);
@@ -19,6 +22,7 @@ const LoginScreen = ({ navigation, updateAuthState }) => {
   const otpInputs = useRef([]);
 
 // Inside handleLogin function in LoginScreen.js
+
 const handleLogin = async () => {
   if (!credentials.email || !credentials.password) {
     setError('Please enter both email and password');
@@ -41,20 +45,22 @@ const handleLogin = async () => {
 
     if (response.ok) {
       // Store user data and token
-      await setUserData(data.user); // Store user data
-      await setToken(data.token);   // Store token
+      await Promise.all([
+        setUserData(data.user),
+        setToken(data.token),
+        AsyncStorage.setItem('@welcome_completed', 'true')
+      ]);
       
-      // Mark welcome screen as completed
-      await AsyncStorage.setItem('@welcome_completed', 'true');
-      
-      updateAuthState({
+      // Update Redux store
+      dispatch(setUser(data.user));
+      dispatch(setAuthState({
         loggedIn: true,
         isGuest: false,
         hasCompletedWelcome: true
-      });
+      }));
 
-      // Navigate to Home
-      navigation.replace('Home');
+      // Navigate using navigate instead of replace
+      navigation.navigate('Home');
     } else {
       throw new Error(data.message || 'Login failed');
     }

@@ -1,8 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+
 export const setToken = async (token) => {
-  await AsyncStorage.setItem('@auth_token', token);
+  if (token) {
+    await AsyncStorage.setItem('@auth_token', token);
+  }
 };
+
 
 export const getToken = async () => {
   return await AsyncStorage.getItem('@auth_token');
@@ -20,9 +24,9 @@ export const isGuest = async () => {
 export const clearAuth = async () => {
   try {
     await AsyncStorage.multiRemove([
-      '@auth_token', 
-      '@guest_mode', 
-      '@user_data', 
+      '@auth_token',
+      '@guest_mode',
+      '@user_data',
       '@welcome_completed'
     ]);
   } catch (error) {
@@ -31,18 +35,28 @@ export const clearAuth = async () => {
   }
 };
 
+
 export const isLoggedIn = async () => {
-  const token = await getToken();
-  return !!token;
+  try {
+    const [token, userData] = await Promise.all([
+      AsyncStorage.getItem('@auth_token'),
+      AsyncStorage.getItem('@user_data')
+    ]);
+    return !!(token && userData);
+  } catch (error) {
+    console.error('Error checking login status:', error);
+    return false;
+  }
 };
 
 export const setUserData = async (userData) => {
-  try {
+  if (userData) {
     await AsyncStorage.setItem('@user_data', JSON.stringify(userData));
-  } catch (error) {
-    console.error('Error saving user data:', error);
+    // Also mark welcome as completed when setting user data
+    await AsyncStorage.setItem('@welcome_completed', 'true');
   }
 };
+
 
 export const getUserData = async () => {
   try {

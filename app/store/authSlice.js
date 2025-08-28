@@ -16,6 +16,9 @@ const authSlice = createSlice({
       state.user = action.payload;
       state.isLoggedIn = true;
     },
+    logout: (state) => {
+      return initialState; // Reset to initial state
+    },
     setToken: (state, action) => {
       state.token = action.payload;
     },

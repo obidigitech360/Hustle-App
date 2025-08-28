@@ -8,6 +8,7 @@ import { Provider, useDispatch } from 'react-redux';
 import { store } from './app/store/store';
 import { setUser, setAuthState } from './app/store/authSlice';
 import WelcomeScreen from './app/screens/Auth/WelcomeScreen';
+
 import LoginScreen from './app/screens/Auth/LoginScreen';
 import SignupScreen from './app/screens/Auth/SignupScreen';
 import HomeScreen from './app/screens/Home/MainHomeScreen';
@@ -39,13 +40,27 @@ function AppContent() {
     isGuest: false,
     hasCompletedWelcome: false
   });
-
+  const handleLogout = async () => {
+    try {
+      await clearAuth();
+      // Reset the entire auth state
+      setLocalAuthState({
+        loggedIn: false,
+        isGuest: false,
+        hasCompletedWelcome: false
+      });
+      dispatch(logout()); // Redux action to clear auth state
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
   useEffect(() => {
     if (error) throw error;
     if (fontsLoaded) {
       setTimeout(() => setFontLoader(false), 3000);
     }
   }, [fontsLoaded, error]);
+
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -58,6 +73,7 @@ function AppContent() {
         ]);
         
         if (userData) {
+          // User was previously logged in, restore their session
           dispatch(setUser(userData));
           dispatch(setAuthState({
             loggedIn: true,
@@ -104,94 +120,22 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer>
-    <Stack.Navigator 
-      screenOptions={{ 
-        headerShown: false,
-        // Prevent going back to Welcome screen when logged in
-        gestureEnabled: false 
-      }}
-    >
-      <Stack.Screen 
-        name="Welcome"
-        options={{ 
-          // Prevent going back
-          gestureEnabled: false
-        }}
-      >
-        {(props) => (
-          <WelcomeScreen 
-            {...props} 
-            updateAuthState={updateAuthState} 
-          />
-        )}
-      </Stack.Screen>
-      
-      <Stack.Screen 
-        name="Login"
-        options={{
-          // Allow going back to Welcome
-          gestureEnabled: true
-        }}
-      >
-        {(props) => (
-          <LoginScreen 
-            {...props} 
-            updateAuthState={updateAuthState} 
-          />
-        )}
-      </Stack.Screen>
-      
-      <Stack.Screen 
-        name="Signup"
-        options={{
-          // Allow going back to Welcome
-          gestureEnabled: true
-        }}
-      >
-        {(props) => (
-          <SignupScreen 
-            {...props} 
-            updateAuthState={updateAuthState} 
-          />
-        )}
-      </Stack.Screen>
-      
-      <Stack.Screen 
-        name="OTPVerification" 
-        component={OTPVerificationScreen}
-        options={{
-          // Allow going back
-          gestureEnabled: true
-        }}
-      />
-      
-      <Stack.Screen 
-        name="ForgotPassword" 
-        component={ForgotPasswordScreen}
-        options={{
-          // Allow going back
-          gestureEnabled: true
-        }}
-      />
-      
-      <Stack.Screen 
-        name="Home"
-        options={{ 
-          // Prevent going back when logged in
-          gestureEnabled: false
-        }}
-      >
-        {(props) => (
-          <HomeScreen 
-            {...props} 
-            authState={authState} 
-            updateAuthState={updateAuthState} 
-          />
-        )}
-      </Stack.Screen>
-    </Stack.Navigator>
-  </NavigationContainer>
+    <Provider store={store}>
+      <NavigationContainer>
+        <Stack.Navigator
+          screenOptions={{
+            headerShown: false
+          }}
+        >
+          <Stack.Screen name="Welcome" component={WelcomeScreen} />
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Signup" component={SignupScreen} />
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </Provider>
   );
 }
 
