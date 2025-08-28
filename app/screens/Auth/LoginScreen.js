@@ -287,7 +287,14 @@ const handleLogin = async () => {
           className="w-[130px] h-[33px] mb-8 self-end"
           resizeMode="contain"
         />
+          {/* Register / Sign Up Button */}
+          <TouchableOpacity
+   
+            onPress={() => navigation.navigate('Signup')}
 
+          >
+            <Text className="text-white text-lg font-Interbold">Register / Sign Up</Text>
+          </TouchableOpacity>
         <View className="w-full mb-12">
           <Text className=" font-Interbold text-black text-2xl">Welcome back!</Text>
           <Text className="text-black">Please Log in to continue</Text>

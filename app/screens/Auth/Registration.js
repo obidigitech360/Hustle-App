@@ -3,6 +3,9 @@ import {
   View, TextInput, TouchableOpacity, Text, Image, ScrollView, 
   SafeAreaView, Modal, Clipboard, Alert 
 } from 'react-native';
+import { useDispatch } from 'react-redux';
+import { setUser, setAuthState } from '../../store/authSlice';
+import { setToken, setUserData } from '../../utils/storage';
 
 const OTPVerificationScreen = ({ route, navigation }) => {
   const [otp, setOtp] = useState(['', '', '', '']);
@@ -12,7 +15,7 @@ const OTPVerificationScreen = ({ route, navigation }) => {
   const [verifiedUser, setVerifiedUser] = useState(null);
   const { email } = route.params;
   const otpInputsRef = useRef([]);
-
+  const dispatch = useDispatch();
   const handleVerify = async () => {
     try {
       setLoading(true);
@@ -33,6 +36,19 @@ const OTPVerificationScreen = ({ route, navigation }) => {
 
       const data = await response.json();
       setVerifiedUser(data.user);
+      
+      // Store user data and token
+      await setToken(data.token);
+      await setUserData(data.user);
+      
+      // Update Redux store
+      dispatch(setUser(data.user));
+      dispatch(setAuthState({
+        loggedIn: true,
+        isGuest: false,
+        hasCompletedWelcome: true
+      }));
+
       setShowSuccessModal(true);
     } catch (err) {
       setError(err.message || 'Please try again.');

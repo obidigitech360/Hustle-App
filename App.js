@@ -1,21 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { useFonts } from "expo-font";
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Provider, useDispatch } from 'react-redux';
+import { store } from './app/store/store';
+import { setUser, setAuthState } from './app/store/authSlice';
 import WelcomeScreen from './app/screens/Auth/WelcomeScreen';
 import LoginScreen from './app/screens/Auth/LoginScreen';
 import SignupScreen from './app/screens/Auth/SignupScreen';
 import HomeScreen from './app/screens/Home/MainHomeScreen';
-import { isLoggedIn, isGuest, resetAuthStorage, getUserData } from './app/utils/storage';
+import { isLoggedIn, isGuest, getUserData } from './app/utils/storage';
 import OTPVerificationScreen from './app/screens/Auth/Registration';
 import ForgotPasswordScreen from './app/screens/Auth/ForgetpasswordScreen';
 
 const Stack = createNativeStackNavigator();
 
-export default function App() {
-  // Fonts configuration
+function AppContent() {
+  const dispatch = useDispatch();
   const [fontsLoaded, error] = useFonts({
     "Inter-Black": require("./assets/fonts/Inter_18pt-Black.ttf"),
     "Inter-Bold": require("./assets/fonts/Inter-Bold.ttf"),
@@ -31,13 +34,12 @@ export default function App() {
 
   const [fontLoader, setFontLoader] = useState(true);
   const [authLoader, setAuthLoader] = useState(true);
-  const [authState, setAuthState] = useState({
+  const [authState, setLocalAuthState] = useState({
     loggedIn: false,
     isGuest: false,
-    hasCompletedWelcome: false // New state to track welcome screen completion
+    hasCompletedWelcome: false
   });
 
-  // Font loading effect
   useEffect(() => {
     if (error) throw error;
     if (fontsLoaded) {
@@ -45,23 +47,29 @@ export default function App() {
     }
   }, [fontsLoaded, error]);
 
-  // Auth check effect
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const [loggedIn, guestMode, userData, welcomeCompleted] = await Promise.all([
+        const [loggedInStatus, guestMode, userData, welcomeCompleted] = await Promise.all([
           isLoggedIn(),
           isGuest(),
           getUserData(),
           AsyncStorage.getItem('@welcome_completed')
         ]);
         
-        const isAuthenticated = loggedIn || guestMode;
-        
-        setAuthState({
-          loggedIn: isAuthenticated,
+        if (userData) {
+          dispatch(setUser(userData));
+          dispatch(setAuthState({
+            loggedIn: true,
+            isGuest: guestMode,
+            hasCompletedWelcome: true
+          }));
+        }
+
+        setLocalAuthState({
+          loggedIn: loggedInStatus || guestMode,
           isGuest: guestMode,
-          hasCompletedWelcome: isAuthenticated || !!welcomeCompleted
+          hasCompletedWelcome: !!welcomeCompleted || !!userData
         });
       } catch (err) {
         console.error('Auth check error:', err);
@@ -69,15 +77,24 @@ export default function App() {
         setAuthLoader(false);
       }
     };
-  
+
     checkAuth();
-  }, []);
-  
-  // Update getInitialRoute function
+  }, [dispatch]);
 
-  
+  const updateAuthState = async (newState) => {
+    if (newState.loggedIn) {
+      await AsyncStorage.setItem('@welcome_completed', 'true');
+      newState.hasCompletedWelcome = true;
+    }
+    
+    setLocalAuthState(prevState => ({
+      ...prevState,
+      ...newState
+    }));
+    
+    dispatch(setAuthState(newState));
+  };
 
-  // Loading screen
   if (fontLoader || !fontsLoaded || authLoader) {
     return (
       <View style={styles.loadingContainer}>
@@ -86,55 +103,85 @@ export default function App() {
     );
   }
 
-  // Update auth state function with welcome screen tracking
-  const updateAuthState = async (newState) => {
-    if (newState.loggedIn) {
-      // Mark welcome as completed when user logs in
-      await AsyncStorage.setItem('@welcome_completed', 'true');
-      newState.hasCompletedWelcome = true;
-    }
-    setAuthState(prevState => ({
-      ...prevState,
-      ...newState
-    }));
-  };
-
-  // Determine initial route
-  const getInitialRoute = () => {
-    if (authState.loggedIn) return "Home";
-    if (authState.hasCompletedWelcome) return "Login";
-    return "Welcome";
-  };
-
   return (
     <NavigationContainer>
     <Stack.Navigator 
-      screenOptions={{ headerShown: false }}
-      initialRouteName={getInitialRoute()}
+      screenOptions={{ 
+        headerShown: false,
+        // Prevent going back to Welcome screen when logged in
+        gestureEnabled: false 
+      }}
     >
-      <Stack.Screen name="Welcome">
-        {(props) => <WelcomeScreen {...props} updateAuthState={updateAuthState} />}
+      <Stack.Screen 
+        name="Welcome"
+        options={{ 
+          // Prevent going back
+          gestureEnabled: false
+        }}
+      >
+        {(props) => (
+          <WelcomeScreen 
+            {...props} 
+            updateAuthState={updateAuthState} 
+          />
+        )}
       </Stack.Screen>
       
-      <Stack.Screen name="Login">
-        {(props) => <LoginScreen {...props} updateAuthState={updateAuthState} />}
+      <Stack.Screen 
+        name="Login"
+        options={{
+          // Allow going back to Welcome
+          gestureEnabled: true
+        }}
+      >
+        {(props) => (
+          <LoginScreen 
+            {...props} 
+            updateAuthState={updateAuthState} 
+          />
+        )}
       </Stack.Screen>
       
-      <Stack.Screen name="Signup">
-        {(props) => <SignupScreen {...props} updateAuthState={updateAuthState} />}
+      <Stack.Screen 
+        name="Signup"
+        options={{
+          // Allow going back to Welcome
+          gestureEnabled: true
+        }}
+      >
+        {(props) => (
+          <SignupScreen 
+            {...props} 
+            updateAuthState={updateAuthState} 
+          />
+        )}
       </Stack.Screen>
       
       <Stack.Screen 
         name="OTPVerification" 
-        component={OTPVerificationScreen} 
+        component={OTPVerificationScreen}
+        options={{
+          // Allow going back
+          gestureEnabled: true
+        }}
       />
       
       <Stack.Screen 
         name="ForgotPassword" 
-        component={ForgotPasswordScreen} 
+        component={ForgotPasswordScreen}
+        options={{
+          // Allow going back
+          gestureEnabled: true
+        }}
       />
       
-      <Stack.Screen name="Home">
+      <Stack.Screen 
+        name="Home"
+        options={{ 
+          // Prevent going back when logged in
+          gestureEnabled: false
+        }}
+      >
         {(props) => (
           <HomeScreen 
             {...props} 
@@ -147,6 +194,16 @@ export default function App() {
   </NavigationContainer>
   );
 }
+
+function WrappedApp() {
+  return (
+    <Provider store={store}>
+      <AppContent />
+    </Provider>
+  );
+}
+
+export default WrappedApp;
 
 const styles = StyleSheet.create({
   loadingContainer: {
