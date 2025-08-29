@@ -40,13 +40,13 @@ const handleVerify = async () => {
     
     // Store user data and token
     await Promise.all([
-      setToken(data.token),
-      setUserData(data.user),
+      setUserData(userData),
+      setToken(token),
       AsyncStorage.setItem('@welcome_completed', 'true')
     ]);
-    
+
     // Update Redux store
-    dispatch(setUser(data.user));
+    dispatch(setUser(userData));
     dispatch(setAuthState({
       loggedIn: true,
       isGuest: false,

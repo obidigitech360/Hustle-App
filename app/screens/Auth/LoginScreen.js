@@ -23,6 +23,8 @@ const LoginScreen = ({ navigation, updateAuthState }) => {
 
 // Inside handleLogin function in LoginScreen.js
 
+// Inside handleLogin function in LoginScreen.js
+
 const handleLogin = async () => {
   if (!credentials.email || !credentials.password) {
     setError('Please enter both email and password');
@@ -59,8 +61,8 @@ const handleLogin = async () => {
         hasCompletedWelcome: true
       }));
 
-      // Navigate using navigate instead of replace
-      navigation.navigate('Home');
+      // Use replace to prevent going back
+      navigation.replace('Home');
     } else {
       throw new Error(data.message || 'Login failed');
     }

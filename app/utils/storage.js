@@ -1,19 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-
 export const setToken = async (token) => {
   if (token) {
     await AsyncStorage.setItem('@auth_token', token);
   }
 };
 
-
 export const getToken = async () => {
   return await AsyncStorage.getItem('@auth_token');
 };
 
 export const setGuest = async () => {
-  await AsyncStorage.setItem('@guest_mode', 'true');
+  await AsyncStorage.multiSet([
+    ['@guest_mode', 'true'],
+    ['@welcome_completed', 'true']
+  ]);
 };
 
 export const isGuest = async () => {
@@ -35,7 +36,6 @@ export const clearAuth = async () => {
   }
 };
 
-
 export const isLoggedIn = async () => {
   try {
     const [token, userData] = await Promise.all([
@@ -51,12 +51,12 @@ export const isLoggedIn = async () => {
 
 export const setUserData = async (userData) => {
   if (userData) {
-    await AsyncStorage.setItem('@user_data', JSON.stringify(userData));
-    // Also mark welcome as completed when setting user data
-    await AsyncStorage.setItem('@welcome_completed', 'true');
+    await AsyncStorage.multiSet([
+      ['@user_data', JSON.stringify(userData)],
+      ['@welcome_completed', 'true']
+    ]);
   }
 };
-
 
 export const getUserData = async () => {
   try {
