@@ -7,15 +7,62 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Provider, useDispatch } from 'react-redux';
 import { store } from './app/store/store';
 import { setUser, setAuthState } from './app/store/authSlice';
+import Footer from './app/components/Footer';
+
+// Import all screens
 import WelcomeScreen from './app/screens/Auth/WelcomeScreen';
 import LoginScreen from './app/screens/Auth/LoginScreen';
 import SignupScreen from './app/screens/Auth/SignupScreen';
 import HomeScreen from './app/screens/Home/MainHomeScreen';
-import { isLoggedIn, isGuest, getUserData } from './app/utils/storage';
+import ChatScreen from './app/screens/Chat/ChatScreen';
+import RecordScreen from './app/screens/Record/RecordScreen';
+import EnterpriseScreen from './app/screens/Enterprise/EnterpriseScreen';
+import SettingsScreen from './app/screens/Settings/SettingScreen';
 import OTPVerificationScreen from './app/screens/Auth/Registration';
 import ForgotPasswordScreen from './app/screens/Auth/ForgetpasswordScreen';
+import { isLoggedIn, isGuest, getUserData } from './app/utils/storage';
+
 
 const Stack = createNativeStackNavigator();
+
+// Create a wrapper component for screens that need the footer
+const ScreenWithFooter = ({ children }) => (
+  <View style={{ flex: 1 }}>
+    {children}
+    <Footer />
+  </View>
+);
+
+// Wrap each main screen component with the footer
+const HomeScreenWithFooter = () => (
+  <ScreenWithFooter>
+    <HomeScreen />
+  </ScreenWithFooter>
+);
+
+const ChatScreenWithFooter = () => (
+  <ScreenWithFooter>
+    <ChatScreen />
+  </ScreenWithFooter>
+);
+
+const RecordScreenWithFooter = () => (
+  <ScreenWithFooter>
+    <RecordScreen />
+  </ScreenWithFooter>
+);
+
+const EnterpriseScreenWithFooter = () => (
+  <ScreenWithFooter>
+    <EnterpriseScreen />
+  </ScreenWithFooter>
+);
+
+const SettingsScreenWithFooter = () => (
+  <ScreenWithFooter>
+    <SettingsScreen />
+  </ScreenWithFooter>
+);
 
 function AppContent() {
   const dispatch = useDispatch();
@@ -38,25 +85,21 @@ function AppContent() {
   useEffect(() => {
     const checkAuthState = async () => {
       try {
-        const [loggedInStatus, guestMode, userData, welcomeCompleted] = await Promise.all([
+        const [loggedInStatus, guestMode, userData] = await Promise.all([
           isLoggedIn(),
           isGuest(),
           getUserData(),
-          AsyncStorage.getItem('@welcome_completed')
         ]);
 
-        // If user data exists or guest mode is active
         if (userData || guestMode) {
           if (userData) {
             dispatch(setUser(userData));
           }
-          
           dispatch(setAuthState({
             loggedIn: true,
             isGuest: guestMode,
             hasCompletedWelcome: true
           }));
-          
           setInitialRoute('Home');
         }
       } catch (err) {
@@ -88,7 +131,11 @@ function AppContent() {
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Signup" component={SignupScreen} />
-        <Stack.Screen name="Home" component={HomeScreen} />
+        <Stack.Screen name="Home" component={HomeScreenWithFooter} />
+        <Stack.Screen name="Chat" component={ChatScreenWithFooter} />
+        <Stack.Screen name="Record" component={RecordScreenWithFooter} />
+        <Stack.Screen name="Enterprise" component={EnterpriseScreenWithFooter} />
+        <Stack.Screen name="Settings" component={SettingsScreenWithFooter} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
       </Stack.Navigator>

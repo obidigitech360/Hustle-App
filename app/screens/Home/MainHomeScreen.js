@@ -359,6 +359,12 @@ const HomeScreen = ({ navigation }) => {
         />
         <FeatureCards images={communityEsgData} />
       </View>
+      {/* <TouchableOpacity 
+          className="w-full bg-red-500 py-3 rounded-lg mb-20"
+          onPress={handleLogout}
+        >
+          <Text className="text-white text-center text-lg font-semibold">Logout</Text>
+        </TouchableOpacity> */}
     </ScrollView>
   );
 };

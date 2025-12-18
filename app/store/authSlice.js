@@ -5,7 +5,8 @@ const initialState = {
   token: null,
   isLoggedIn: false,
   isGuest: false,
-  hasCompletedWelcome: false
+  hasCompletedWelcome: false,
+  profileImage: null // Add profileImage to state
 };
 
 const authSlice = createSlice({
@@ -15,9 +16,6 @@ const authSlice = createSlice({
     setUser: (state, action) => {
       state.user = action.payload;
       state.isLoggedIn = true;
-    },
-    logout: (state) => {
-      return initialState; // Reset to initial state
     },
     setToken: (state, action) => {
       state.token = action.payload;
@@ -29,11 +27,14 @@ const authSlice = createSlice({
       state.isGuest = true;
       state.isLoggedIn = true;
     },
+    setProfileImage: (state, action) => { // New reducer for profile image
+      state.profileImage = action.payload;
+    },
     logout: (state) => {
       return initialState;
     },
   },
 });
 
-export const { setUser, setToken, setAuthState, setGuest, logout } = authSlice.actions;
+export const { setUser, setToken, setAuthState, setGuest, setProfileImage, logout } = authSlice.actions;
 export default authSlice.reducer;

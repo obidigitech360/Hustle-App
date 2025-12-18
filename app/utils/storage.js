@@ -28,7 +28,8 @@ export const clearAuth = async () => {
       '@auth_token',
       '@guest_mode',
       '@user_data',
-      '@welcome_completed'
+      '@welcome_completed',
+      '@profile_image' // Add profile image storage
     ]);
   } catch (error) {
     console.error('Error clearing auth data:', error);
@@ -66,4 +67,15 @@ export const getUserData = async () => {
     console.error('Error getting user data:', error);
     return null;
   }
+};
+
+// Add functions for profile image storage
+export const setProfileImage = async (imageUri) => {
+  if (imageUri) {
+    await AsyncStorage.setItem('@profile_image', imageUri);
+  }
+};
+
+export const getProfileImage = async () => {
+  return await AsyncStorage.getItem('@profile_image');
 };

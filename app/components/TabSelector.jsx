@@ -32,7 +32,7 @@ const TabSelector = ({
             {tab.toUpperCase()}
           </Text>
           <View
-            className={`w-full h-[3px] rounded-full mt-1 ${selectedTab === tab ? "bg-[#155528]" : "bg-[#D9D9D9]"
+            className={`w-full h-[3px] rounded-full mt-1 ${selectedTab === tab ? "bg-[#000000]" : "bg-[#D9D9D9]"
               }`}
           ></View>
         </TouchableOpacity>
